@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minhas Finanças</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #222;
+    --border: #2e2e2e;
+    --text: #f0ede8;
+    --muted: #888;
+    --accent-p: #c8b89a;
+    --accent-e: #8aada0;
+    --danger: #e07070;
+    --success: #7ebf8e;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; min-height: 100vh; }
+
+  header { padding: 24px 20px 0; }
+  .logo { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--text); letter-spacing: -0.5px; }
+  .logo span { color: var(--accent-p); }
+  .month-badge { display: inline-block; font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 99px; padding: 3px 10px; margin-top: 6px; }
+
+  .tabs { display: flex; gap: 8px; padding: 20px 20px 0; }
+  .tab { flex: 1; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: transparent; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: all .2s; }
+  .tab.active-p { background: var(--accent-p); color: #1a1208; border-color: var(--accent-p); }
+  .tab.active-e { background: var(--accent-e); color: #081512; border-color: var(--accent-e); }
+
+  .pane { display: none; padding: 16px 20px; }
+  .pane.active { display: block; }
+
+  /* Metrics */
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .metric { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+  .metric-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .05em; }
+  .metric-val { font-family: 'DM Serif Display', serif; font-size: 22px; }
+  .metric-val.neg { color: var(--danger); }
+  .metric-val.pos { color: var(--success); }
+
+  /* Chat */
+  .chat-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 16px; }
+  .chat-messages { min-height: 80px; max-height: 260px; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { font-size: 13px; line-height: 1.5; padding: 10px 13px; border-radius: var(--radius-sm); max-width: 88%; }
+  .msg-ai { background: var(--surface2); color: var(--text); align-self: flex-start; border: 1px solid var(--border); }
+  .msg-user { background: var(--accent-p); color: #1a1208; align-self: flex-end; }
+  .msg-ai-e { background: var(--surface2); color: var(--text); align-self: flex-start; border: 1px solid var(--border); }
+  .msg-user-e { background: var(--accent-e); color: #081512; align-self: flex-end; }
+  .chat-input-row { display: flex; border-top: 1px solid var(--border); }
+  .chat-input-row input { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 12px 14px; }
+  .chat-input-row input::placeholder { color: var(--muted); }
+  .chat-input-row button { background: none; border: none; border-left: 1px solid var(--border); padding: 0 14px; cursor: pointer; color: var(--muted); font-size: 18px; transition: color .2s; }
+  .chat-input-row button:hover { color: var(--text); }
+
+  /* Sections */
+  .section { margin-bottom: 16px; }
+  .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 500; }
+  .section-total { font-size: 12px; color: var(--muted); }
+
+  .entry-list { display: flex; flex-direction: column; gap: 6px; }
+  .entry { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 11px 13px; display: flex; align-items: center; gap: 10px; }
+  .entry-cat { font-size: 11px; padding: 2px 8px; border-radius: 99px; white-space: nowrap; font-weight: 500; }
+  .cat-fixa { background: #2a2218; color: var(--accent-p); }
+  .cat-variavel { background: #1a2520; color: var(--accent-e); }
+  .cat-extra { background: #281e2a; color: #c8a0d0; }
+  .entry-desc { flex: 1; font-size: 13px; color: var(--text); }
+  .entry-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .entry-val { font-size: 13px; font-weight: 500; color: var(--danger); white-space: nowrap; }
+  .entry-val.income { color: var(--success); }
+  .entry-del { background: none; border: none; color: var(--border); cursor: pointer; font-size: 16px; padding: 0; line-height: 1; transition: color .2s; }
+  .entry-del:hover { color: var(--danger); }
+
+  .empty-state { text-align: center; color: var(--muted); font-size: 13px; padding: 20px; }
+
+  /* API key screen */
+  .apikey-screen { position: fixed; inset: 0; background: var(--bg); z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 24px; text-align: center; }
+  .apikey-screen h2 { font-family: 'DM Serif Display', serif; font-size: 24px; margin-bottom: 8px; }
+  .apikey-screen p { color: var(--muted); font-size: 13px; margin-bottom: 24px; line-height: 1.6; }
+  .apikey-screen input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-size: 13px; padding: 12px 14px; outline: none; font-family: monospace; margin-bottom: 12px; }
+  .apikey-screen button { width: 100%; background: var(--accent-p); color: #1a1208; border: none; border-radius: var(--radius-sm); padding: 13px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; }
+
+  .thinking { display: flex; gap: 4px; padding: 4px 0; }
+  .thinking span { width: 6px; height: 6px; background: var(--muted); border-radius: 50%; animation: blink 1.2s infinite; }
+  .thinking span:nth-child(2) { animation-delay: .2s; }
+  .thinking span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%,80%,100%{opacity:.2} 40%{opacity:1} }
+
+  .fab { position: fixed; bottom: 20px; right: 20px; background: var(--accent-p); color: #1a1208; border: none; border-radius: 50%; width: 52px; height: 52px; font-size: 24px; cursor: pointer; box-shadow: 0 4px 20px rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; }
+
+  @media (min-width: 600px) {
+    header, .tabs, .pane { padding-left: 32px; padding-right: 32px; }
+    .metrics { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- API Key Screen -->
+<div class="apikey-screen" id="apiScreen">
+  <h2>Configurar app</h2>
+  <p>Cole sua chave de API da Anthropic para ativar a IA. Ela fica salva só no seu dispositivo.</p>
+  <input type="password" id="apiInput" placeholder="sk-ant-..." />
+  <button onclick="saveKey()">Salvar e começar</button>
+</div>
+
+<header>
+  <div class="logo">Minhas <span>Finanças</span></div>
+  <div class="month-badge" id="monthBadge"></div>
+</header>
+
+<div class="tabs">
+  <button class="tab active-p" onclick="switchTab('p')">Pessoal</button>
+  <button class="tab" onclick="switchTab('e')">Empresa</button>
+</div>
+
+<!-- PESSOAL -->
+<div class="pane active" id="pane-p">
+  <div class="metrics" id="metrics-p"></div>
+
+  <div class="chat-wrap">
+    <div class="chat-messages" id="chat-p">
+      <div class="msg msg-ai">Oi! Me diga um gasto em linguagem natural. Ex: <em>"50 reais em transporte pessoal"</em> ou <em>"recebi 3000 de salário"</em></div>
+    </div>
+    <div class="chat-input-row">
+      <input type="text" id="input-p" placeholder="Digite aqui..." onkeydown="if(event.key==='Enter')sendMsg('p')" />
+      <button onclick="sendMsg('p')">↑</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><span class="section-title">Despesas Fixas</span><span class="section-total" id="tot-fixa-p"></span></div>
+    <div class="entry-list" id="list-fixa-p"></div>
+  </div>
+  <div class="section">
+    <div class="section-head"><span class="section-title">Despesas Variáveis</span><span class="section-total" id="tot-var-p"></span></div>
+    <div class="entry-list" id="list-var-p"></div>
+  </div>
+  <div class="section">
+    <div class="section-head"><span class="section-title">Despesas Extras</span><span class="section-total" id="tot-extra-p"></span></div>
+    <div class="entry-list" id="list-extra-p"></div>
+  </div>
+</div>
+
+<!-- EMPRESA -->
+<div class="pane" id="pane-e">
+  <div class="metrics" id="metrics-e"></div>
+
+  <div class="chat-wrap">
+    <div class="chat-messages" id="chat-e">
+      <div class="msg msg-ai-e">Oi! Me diga um gasto da empresa. Ex: <em>"126 reais em Google Drive"</em> ou <em>"receita de 5000 pró-labore"</em></div>
+    </div>
+    <div class="chat-input-row">
+      <input type="text" id="input-e" placeholder="Digite aqui..." onkeydown="if(event.key==='Enter')sendMsg('e')" />
+      <button onclick="sendMsg('e')">↑</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><span class="section-title">Despesas Fixas</span><span class="section-total" id="tot-fixa-e"></span></div>
+    <div class="entry-list" id="list-fixa-e"></div>
+  </div>
+  <div class="section">
+    <div class="section-head"><span class="section-title">Despesas Variáveis</span><span class="section-total" id="tot-var-e"></span></div>
+    <div class="entry-list" id="list-var-e"></div>
+  </div>
+  <div class="section">
+    <div class="section-head"><span class="section-title">Despesas Extras</span><span class="section-total" id="tot-extra-e"></span></div>
+    <div class="entry-list" id="list-extra-e"></div>
+  </div>
+</div>
+
+<script>
+const CATS = {
+  p: {
+    fixa: ['iCloud','Internet','Academia','Escalada','Aluguel','Netflix','Spotify'],
+    variavel: ['Água','Luz','Mercado','Transporte','Alimentação','Beleza','Casa','Crianças','Farmácia','Festas e bares','Pedal','Presente','Closet'],
+    extra: []
+  },
+  e: {
+    fixa: ['Leadzy','Pró Labore','Google Drive','Alboom','Adobe'],
+    variavel: ['Tráfego Pago','Freela','Gráfica','Transporte','Aluguel estúdio'],
+    extra: []
+  }
+};
+
+let data = { p: { fixa:[], variavel:[], extra:[] }, e: { fixa:[], variavel:[], extra:[] } };
+let apiKey = '';
+let currentTab = 'p';
+
+function saveKey() {
+  const k = document.getElementById('apiInput').value.trim();
+  if (!k.startsWith('sk-ant-')) { alert('Chave inválida. Deve começar com sk-ant-'); return; }
+  localStorage.setItem('fin_apikey', k);
+  apiKey = k;
+  document.getElementById('apiScreen').style.display = 'none';
+  init();
+}
+
+function init() {
+  const stored = localStorage.getItem('fin_data');
+  if (stored) data = JSON.parse(stored);
+  const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const now = new Date();
+  document.getElementById('monthBadge').textContent = months[now.getMonth()] + ' ' + now.getFullYear();
+  render('p'); render('e');
+}
+
+function save() { localStorage.setItem('fin_data', JSON.stringify(data)); }
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('pane-' + tab).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t => { t.classList.remove('active-p','active-e'); });
+  document.querySelectorAll('.tab')[tab==='p'?0:1].classList.add('active-' + tab);
+}
+
+function fmt(v) { return 'R$ ' + v.toFixed(2).replace('.',','); }
+
+function render(tab) {
+  ['fixa','variavel','extra'].forEach(type => {
+    const list = document.getElementById('list-' + type + '-' + tab);
+    const entries = data[tab][type];
+    if (!entries.length) { list.innerHTML = '<div class="empty-state">Nenhum lançamento</div>'; }
+    else {
+      list.innerHTML = entries.map((e,i) => `
+        <div class="entry">
+          <span class="entry-cat cat-${type}">${type === 'fixa' ? 'Fixa' : type === 'variavel' ? 'Variável' : 'Extra'}</span>
+          <div style="flex:1">
+            <div class="entry-desc">${e.subcategoria || e.descricao}</div>
+            ${e.subcategoria ? `<div class="entry-sub">${e.descricao}</div>` : ''}
+          </div>
+          <span class="entry-val ${e.tipo==='receita'?'income':''}">${e.tipo==='receita'?'+':'-'} ${fmt(e.valor)}</span>
+          <button class="entry-del" onclick="del('${tab}','${type}',${i})">×</button>
+        </div>`).join('');
+    }
+    const total = entries.filter(e=>e.tipo!=='receita').reduce((s,e)=>s+e.valor,0);
+    document.getElementById('tot-' + type + '-' + tab).textContent = total ? fmt(total) : '';
+  });
+
+  const all = [...data[tab].fixa, ...data[tab].variavel, ...data[tab].extra];
+  const gastos = all.filter(e=>e.tipo!=='receita').reduce((s,e)=>s+e.valor,0);
+  const receitas = all.filter(e=>e.tipo==='receita').reduce((s,e)=>s+e.valor,0);
+  const saldo = receitas - gastos;
+  document.getElementById('metrics-' + tab).innerHTML = `
+    <div class="metric"><div class="metric-label">Gastos</div><div class="metric-val neg">${fmt(gastos)}</div></div>
+    <div class="metric"><div class="metric-label">Receitas</div><div class="metric-val pos">${fmt(receitas)}</div></div>
+    <div class="metric"><div class="metric-label">Saldo</div><div class="metric-val ${saldo<0?'neg':'pos'}">${fmt(saldo)}</div></div>
+    <div class="metric"><div class="metric-label">Lançamentos</div><div class="metric-val">${all.length}</div></div>`;
+}
+
+function del(tab, type, i) {
+  data[tab][type].splice(i, 1);
+  save(); render(tab);
+}
+
+function addMsg(tab, text, isUser) {
+  const chat = document.getElementById('chat-' + tab);
+  const cls = isUser ? (tab==='p'?'msg msg-user':'msg msg-user-e') : (tab==='p'?'msg msg-ai':'msg msg-ai-e');
+  const div = document.createElement('div');
+  div.className = cls;
+  div.innerHTML = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+function addThinking(tab) {
+  const chat = document.getElementById('chat-' + tab);
+  const cls = tab==='p' ? 'msg msg-ai' : 'msg msg-ai-e';
+  const div = document.createElement('div');
+  div.className = cls;
+  div.innerHTML = '<div class="thinking"><span></span><span></span><span></span></div>';
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+async function sendMsg(tab) {
+  const input = document.getElementById('input-' + tab);
+  const text = input.value.trim();
+  if (!text || !apiKey) return;
+  input.value = '';
+  addMsg(tab, text, true);
+  const thinking = addThinking(tab);
+
+  const catsList = JSON.stringify(CATS[tab]);
+  const prompt = `Você é um assistente de controle financeiro. Analise a mensagem e retorne APENAS um JSON válido (sem texto extra, sem markdown, sem explicações).
+
+Categorias disponíveis para "${tab === 'p' ? 'Pessoal' : 'Empresa'}":
+${catsList}
+
+Mensagem: "${text}"
+
+Regras:
+- "tipo" deve ser "gasto" ou "receita"
+- "grupo" deve ser "fixa", "variavel" ou "extra"
+- "subcategoria" deve ser UMA das categorias listadas acima (fixa ou variavel conforme o grupo), ou null se for extra
+- "valor" deve ser número positivo
+- "descricao" é uma descrição curta (máximo 4 palavras)
+- Se não conseguir identificar valor ou categoria, retorne {"erro": "mensagem explicando o problema"}
+- Se for receita (salário, renda, recebimento), grupo deve ser "extra" e subcategoria null
+
+Retorne apenas o JSON:
+{"descricao":"...","valor":0,"tipo":"gasto","grupo":"variavel","subcategoria":"..."}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 300, messages: [{ role: 'user', content: prompt }] })
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      thinking.remove();
+      addMsg(tab, 'Erro da API: ' + res.status + ' — ' + errText.slice(0,120), false);
+      return;
+    }
+    const result = await res.json();
+    const raw = result.content?.[0]?.text || '';
+    const clean = raw.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(clean);
+
+    thinking.remove();
+
+    if (parsed.erro) {
+      addMsg(tab, parsed.erro, false);
+      return;
+    }
+
+    const entry = { id: Date.now(), descricao: parsed.descricao, valor: parsed.valor, tipo: parsed.tipo, subcategoria: parsed.subcategoria, data: new Date().toLocaleDateString('pt-BR') };
+    const grupo = parsed.grupo || 'extra';
+    data[tab][grupo].push(entry);
+    save();
+    render(tab);
+
+    const conf = `✓ Adicionado: <strong>${parsed.subcategoria || parsed.descricao}</strong> — ${parsed.tipo==='receita'?'+':'-'} ${fmt(parsed.valor)} em <em>${grupo}</em>`;
+    addMsg(tab, conf, false);
+  } catch(err) {
+    thinking.remove();
+    addMsg(tab, 'Erro ao processar. Tente novamente.', false);
+  }
+}
+
+// Init
+window.addEventListener('load', () => {
+  apiKey = localStorage.getItem('fin_apikey') || '';
+  if (apiKey) { document.getElementById('apiScreen').style.display = 'none'; init(); }
+});
+</script>
+</body>
+</html>
