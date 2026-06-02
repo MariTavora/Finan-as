@@ -314,9 +314,20 @@ Retorne apenas o JSON:
   try {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
       body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 300, messages: [{ role: 'user', content: prompt }] })
     });
+    if (!res.ok) {
+      const errText = await res.text();
+      thinking.remove();
+      addMsg(tab, 'Erro da API: ' + res.status + ' — ' + errText.slice(0,120), false);
+      return;
+    }
     const result = await res.json();
     const raw = result.content?.[0]?.text || '';
     const clean = raw.replace(/```json|```/g,'').trim();
